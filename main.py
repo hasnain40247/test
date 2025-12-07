@@ -17,6 +17,8 @@ from maddpg.simple_ddpg import DDPG
 
 from dataclasses import dataclass, field, asdict
 
+from tqdm import tqdm
+
 APPENDIX_REF = "refer appendix"
 
 # Allowed configurations
@@ -40,11 +42,11 @@ class Config:
     seed: int = 1
 
     # Actor
-    actor_type: str = "mlp"
+    actor_type: str = "egnn"
     actor_hidden_size: int = 128
 
     # Critic
-    critic_type: str = "gcn_max"
+    critic_type: str = "mlp"
     critic_hidden_size: int = 128
     lmax_attr: int = 3
     node_input_type: str = ''
@@ -234,7 +236,7 @@ if __name__ == '__main__':
  
 
 
-    for i_episode in range(args.num_episodes):
+    for i_episode in tqdm(range(args.num_episodes)):
         obs_n, info = env.reset()
 
         episode_reward = 0
@@ -279,14 +281,14 @@ if __name__ == '__main__':
                     for _ in range(args.actor_updates_per_step):
                         batch = memory.sample(args.batch_size)
                         policy_loss = agent.update_actor_parameters(batch)
-                    print(f'episode {i_episode}, p loss {policy_loss}, p_lr {agent.actor_optim.param_groups[0]["lr"]}')
+                    # print(f'episode {i_episode}, p loss {policy_loss}, p_lr {agent.actor_optim.param_groups[0]["lr"]}')
                 if total_numsteps % args.steps_per_critic_update == 0:
                     value_losses = []
                     for _ in range(args.critic_updates_per_step):
                         batch = memory.sample(args.batch_size)
                         value_losses.append(agent.update_critic_parameters(batch, i))
                     value_loss = np.mean(value_losses)
-                    print(f'episode {i_episode}, q loss {value_loss}, q_lr {agent.critic_optim.param_groups[0]["lr"]}')
+                    # print(f'episode {i_episode}, q loss {value_loss}, q_lr {agent.critic_optim.param_groups[0]["lr"]}')
                     if args.target_update_mode == 'episodic':
                         hard_update(agent.critic_target, agent.critic)
 
@@ -300,6 +302,7 @@ if __name__ == '__main__':
         rewards.append(episode_reward)
 
         if (i_episode + 1) % args.eval_freq == 0:
+            
             tr_log = {
                 'exp_save_dir': exp_save_dir,
                 'total_numsteps': total_numsteps,
@@ -313,6 +316,7 @@ if __name__ == '__main__':
                 tr_log['actor_path'] = actor_path  # Pass the path in tr_log
                 test_q.put([None, tr_log])
             else:
+                copy_actor_policy(agent, eval_agent)
                 test_q.put([eval_agent, tr_log])
             
 

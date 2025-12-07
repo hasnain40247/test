@@ -86,6 +86,7 @@ import emlp.nn.pytorch as em
 from emlp.groups import SO,C
 from emlp.reps import T
 
+
 # class EMLPActor(nn.Module):
 #     def __init__(self, hidden_size, num_inputs, num_outputs, action_range):
 #         super(EMLPActor, self).__init__()
@@ -123,29 +124,31 @@ vec = T(1, 0)
 rep_in = 7 * vec
 rep_out = vec  # output force vector fx, fy
 group = SO(2)
+
 class EMLPActor(nn.Module):
     def __init__(self, hidden_size, num_inputs, num_outputs, action_range):
         super(EMLPActor, self).__init__()
         
         # 7 vectors, each 2D
-     
-
+        self.emlp_config = {
+            'rep_in': rep_in,
+            'rep_out': rep_out,
+            'group': group,
+            'ch': hidden_size,  # hidden channels
+            'num_layers': 2 # number of layers
+        }
         self.emlp = em.EMLP(
-            rep_in=rep_in,
-            rep_out=rep_out,
-            group=group,
-            ch=hidden_size,
-            num_layers=2
+            **self.emlp_config
         )
-        
         self.action_range = action_range
 
     def forward(self, inputs):
         # inputs shape = (B,14)
         x = inputs.clone()
-
-   
-        x[:, 2:4] = 0.0  
+        
+        x[:, 2:4] = 0.0
+        
+        # x.to(inputs.device)
 
         out = self.emlp(x)
 
